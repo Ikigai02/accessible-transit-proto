@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accessible Transit — SOS Bystander & Alert System (Lo-Fi)</title>
+<style>
+  :root{
+    --ink:#1f2430;
+    --line:#b9bfcb;
+    --line-soft:#d7dbe3;
+    --paper:#eef0f4;
+    --panel:#ffffff;
+    --muted:#6b7280;
+    --sos:#c0392b;
+    --sos-soft:#f6d6d2;
+    --beacon:#d98a1a;
+    --beacon-soft:#f7e6c8;
+    --ok:#2f7d4f;
+    --ok-soft:#d6e9dd;
+    --nav:#2b3140;
+    --accent:#2f4fd0;
+    --shadow: 4px 4px 0 var(--line);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: "Comic Sans MS","Segoe Print",ui-rounded,system-ui,sans-serif;
+    background:
+      linear-gradient(0deg, transparent 23px, var(--line-soft) 24px),
+      var(--paper);
+    background-size: 100% 24px;
+    color:var(--ink);
+    padding:24px 16px 60px;
+  }
+  .lofi-banner{
+    max-width:1180px;margin:0 auto 18px;border:2px dashed var(--line);
+    background:#fffef7;padding:10px 16px;border-radius:10px;
+    display:flex;gap:12px;align-items:center;font-size:14px;color:var(--muted);
+  }
+  .lofi-banner b{color:var(--ink);}
+  .wrap{max-width:1180px;margin:0 auto;}
+  /* role switcher = the top nav from the prototype */
+  .topnav{
+    background:var(--nav);color:#fff;border:2px solid var(--ink);border-radius:10px;
+    padding:10px 14px;display:flex;align-items:center;justify-content:space-between;
+    box-shadow:var(--shadow);margin-bottom:22px;flex-wrap:wrap;gap:10px;
+  }
+  .brand{display:flex;flex-direction:column;line-height:1.1;}
+  .brand .logo{display:flex;align-items:center;gap:8px;font-weight:bold;font-size:16px;}
+  .brand .dot{width:22px;height:22px;border:2px solid #fff;border-radius:6px;display:grid;place-items:center;font-size:12px;}
+  .brand small{color:#aeb6c6;font-size:11px;margin-left:30px;}
+  .roles{display:flex;gap:8px;flex-wrap:wrap;}
+  .role-btn{
+    font-family:inherit;cursor:pointer;border:2px solid #555c6e;background:#3a4153;color:#cdd3df;
+    padding:6px 12px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:6px;
+  }
+  .role-btn .ic{width:16px;height:16px;border:2px solid currentColor;border-radius:50%;}
+  .role-btn[aria-pressed="true"]{background:var(--beacon);border-color:#fff;color:#1f2430;font-weight:bold;}
+  .role-btn[data-role="commuter"][aria-pressed="true"]{background:#fff;color:#1f2430;}
+  .role-btn[data-role="supervisor"][aria-pressed="true"]{background:var(--accent);color:#fff;}
+
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  /* phone frame */
+  .stage{display:flex;justify-content:center;gap:36px;flex-wrap:wrap;align-items:flex-start;}
+  .phone{
+    width:300px;background:#11151c;border:6px solid #11151c;border-radius:34px;
+    padding:10px;box-shadow:6px 6px 0 var(--line);
+  }
+  .phone .notch{height:18px;display:grid;place-items:center;}
+  .phone .notch::before{content:"";width:60px;height:6px;background:#3a4153;border-radius:6px;}
+  .phone-screen{background:#f3f4f7;border-radius:24px;overflow:hidden;min-height:520px;display:flex;flex-direction:column;}
+  .ps-head{background:var(--nav);color:#fff;padding:10px 12px;font-size:12px;}
+  .ps-head .t{font-weight:bold;}
+  .ps-head .s{color:#aeb6c6;font-size:10px;}
+  .ps-body{padding:14px;flex:1;display:flex;flex-direction:column;gap:12px;}
+
+  .eyebrow{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+  .eyebrow .blip{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;}
+  h2.big{margin:0;font-size:22px;}
+  .sub{color:var(--muted);font-size:12px;margin:-4px 0 0;}
+
+  .map-box{background:#e3e7ef;border:2px dashed var(--line);border-radius:12px;height:120px;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;position:relative;}
+  .map-box .pin{width:14px;height:14px;background:var(--accent);border-radius:50% 50% 50% 0;transform:rotate(-45deg);}
+
+  .card{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;}
+  .card h3{margin:0 0 4px;font-size:14px;}
+  .card p{margin:0;font-size:12px;color:var(--muted);}
+
+  .btn{font-family:inherit;cursor:pointer;border:2px solid var(--ink);border-radius:10px;padding:11px;font-size:14px;font-weight:bold;width:100%;background:#fff;color:var(--ink);}
+  .btn:active{transform:translate(1px,1px);}
+  .btn.sos{background:var(--sos);color:#fff;border-color:#7c2018;font-size:16px;letter-spacing:.5px;}
+  .btn.beacon{background:var(--beacon);color:#1f2430;border-color:#9a6207;}
+  .btn.ghost{background:#fff;}
+  .btn.ok{background:var(--ok);color:#fff;border-color:#1d5635;}
+  .btn-row{display:flex;gap:8px;}
+  .btn-row .btn{font-size:12px;padding:9px;}
+
+  .help-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .help-opt{border:2px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center;font-size:12px;background:#fff;cursor:pointer;}
+  .help-opt .ic{width:26px;height:26px;border:2px solid var(--ink);border-radius:8px;margin:0 auto 6px;display:grid;place-items:center;}
+  .help-opt:hover{background:var(--paper);}
+
+  .alert-head{background:var(--sos);color:#fff;border-radius:12px 12px 0 0;padding:10px 12px;font-weight:bold;font-size:13px;display:flex;align-items:center;gap:8px;}
+  .pulse{width:54px;height:54px;border-radius:50%;background:var(--sos);margin:6px auto;display:grid;place-items:center;color:#fff;animation:p 1.3s infinite;}
+  @keyframes p{0%{box-shadow:0 0 0 0 rgba(192,57,43,.5);}100%{box-shadow:0 0 0 16px rgba(192,57,43,0);}}
+
+  .beacon-head{background:var(--beacon);color:#1f2430;border-radius:12px;padding:8px 10px;font-weight:bold;font-size:12px;text-align:center;}
+  .needs{background:var(--beacon-soft);border:2px solid var(--beacon);border-radius:12px;padding:12px;font-size:12px;}
+  .needs b{background:var(--beacon);padding:0 4px;border-radius:4px;}
+  .meta{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin-top:8px;}
+
+  .tag{display:inline-block;font-size:10px;border:1.5px solid var(--line);border-radius:20px;padding:2px 8px;color:var(--muted);}
+  .tag.urgent{background:var(--sos-soft);border-color:var(--sos);color:var(--sos);font-weight:bold;}
+  .tag.bcast{background:var(--beacon-soft);border-color:var(--beacon);color:#8a5a10;}
+
+  /* supervisor desktop */
+  .console{display:flex;border:2px solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);background:#fff;min-height:560px;}
+  .side{width:200px;background:var(--nav);color:#cdd3df;padding:14px 0;display:flex;flex-direction:column;}
+  .side .logo{padding:0 14px 14px;border-bottom:1px solid #3a4153;color:#fff;font-weight:bold;font-size:13px;display:flex;gap:8px;align-items:center;}
+  .side .nav-i{padding:11px 14px;font-size:13px;cursor:pointer;border-left:3px solid transparent;}
+  .side .nav-i.on{background:#3a4153;color:#fff;border-left-color:var(--beacon);}
+  .side .me{margin-top:auto;padding:12px 14px;font-size:12px;display:flex;align-items:center;gap:8px;border-top:1px solid #3a4153;}
+  .side .me .av{width:24px;height:24px;border-radius:50%;background:#5566cc;display:grid;place-items:center;color:#fff;font-size:11px;}
+  .main{flex:1;padding:18px 20px;}
+  .main h2{margin:0;font-size:18px;}
+  .main .ms{color:var(--muted);font-size:12px;margin:2px 0 16px;}
+  .stat-row{display:flex;gap:12px;justify-content:flex-end;margin-bottom:14px;flex-wrap:wrap;}
+  .stat{border:2px solid var(--line);border-radius:10px;padding:8px 14px;text-align:center;min-width:90px;}
+  .stat .n{font-size:20px;font-weight:bold;}
+  .stat .l{font-size:10px;color:var(--muted);}
+  .stat.green{background:var(--ok-soft);border-color:var(--ok);}
+  .section-label{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;border-bottom:1.5px solid var(--line-soft);padding-bottom:6px;margin-bottom:12px;}
+  .req{border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff;}
+  .req.urgent{background:#fdf0ee;border-color:var(--sos);}
+  .req .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .req .who{font-weight:bold;font-size:14px;}
+  .req .loc{font-size:12px;color:var(--muted);margin-bottom:10px;}
+  .empty{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center;color:var(--muted);}
+  .empty .ck{width:42px;height:42px;border:2px solid var(--ok);color:var(--ok);border-radius:50%;display:grid;place-items:center;margin:0 auto 10px;font-size:20px;}
+  .protocol{border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;}
+  .protocol h4{margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+  .protocol label{display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-bottom:8px;color:var(--ink);}
+  .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);transition:.3s;z-index:50;max-width:90vw;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .hint{font-size:11px;color:var(--muted);text-align:center;margin-top:4px;}
+  @media(max-width:520px){.stage{gap:20px;}}
+</style>
+</head>
+<body>
+
+<div class="lofi-banner">
+  <span>✎</span>
+  <span><b>Low-fidelity prototype</b> — Accessible Transit · SOS Bystander &amp; Alert System. Switch roles in the top bar to walk the flow. Sketch styling, placeholder data, real interactions.</span>
+</div>
+
+<div class="wrap">
+  <!-- ROLE SWITCHER -->
+  <div class="topnav">
+    <div class="brand">
+      <span class="logo"><span class="dot">≋</span> Accessible Transit</span>
+      <small>SOS Bystander &amp; Alert System · KL Central</small>
+    </div>
+    <div class="roles" role="group" aria-label="Switch role">
+      <button class="role-btn" data-role="commuter" aria-pressed="true"><span class="ic"></span> Commuter</button>
+      <button class="role-btn" data-role="bystander" aria-pressed="false"><span class="ic"></span> Bystander</button>
+      <button class="role-btn" data-role="supervisor" aria-pressed="false"><span class="ic"></span> Supervisor</button>
+    </div>
+  </div>
+
+  <!-- ============ COMMUTER ============ -->
+  <section class="screen active" id="commuter">
+    <div class="stage">
+      <!-- step 1: journey -->
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen">
+          <div class="ps-head"><div class="t">Commuter · Ahmad</div><div class="s">Your journey</div></div>
+          <div class="ps-body" id="cm-step1">
+            <div class="eyebrow"><span class="blip"></span> Next step · 2 min</div>
+            <h2 class="big">Proceed to Platform 2</h2>
+            <p class="sub">Via Concourse Level</p>
+            <div class="map-box"><div><div class="pin"></div><br>Simulated map view</div></div>
+            <div class="card">
+              <h3>Facing a barrier?</h3>
+              <p>Get instant help from community or staff.</p>
+            </div>
+            <button class="btn sos" data-go="cm-step2">⦿ SOS ALERT</button>
+            <div class="hint">Tap to ask for assistance</div>
+          </div>
+
+          <!-- step 2: pick need -->
+          <div class="ps-body" id="cm-step2" style="display:none">
+            <div class="eyebrow"><span class="blip"></span> SOS</div>
+            <h2 class="big">What do you need help with?</h2>
+            <div class="help-grid">
+              <div class="help-opt" data-need="Platform Gap"><div class="ic">▭</div>Platform Gap</div>
+              <div class="help-opt" data-need="Broken Lift"><div class="ic">⇅</div>Broken Lift</div>
+              <div class="help-opt" data-need="Stairs Barrier"><div class="ic">▤</div>Stairs Barrier</div>
+              <div class="help-opt" data-need="Other Assist"><div class="ic">＋</div>Other Assist</div>
+            </div>
+            <button class="btn ghost" data-go="cm-step1">← Back</button>
+          </div>
+
+          <!-- step 3: broadcasting -->
+          <div class="ps-body" id="cm-step3" style="display:none">
+            <div class="pulse">⦿</div>
+            <h2 class="big" style="text-align:center">SOS Broadcasted</h2>
+            <p class="sub" style="text-align:center">Alerting nearby community &amp; supervisor</p>
+            <div class="card" style="border-color:var(--sos)">
+              <span class="tag urgent">● Broadcasting…</span>
+              <p style="margin-top:8px;color:var(--ink)"><b>Issue:</b> <span id="cm-need">Platform Gap</span><br><b>At:</b> Platform 2, Zone B · KL Central</p>
+            </div>
+            <button class="btn ghost" data-go="cm-cancel">Cancel Request</button>
+            <div class="hint" id="cm-status">Waiting for a responder…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- helper card explaining flow -->
+      <div class="phone" style="background:transparent;border:none;box-shadow:none;width:240px;padding-top:30px">
+        <div class="card" style="background:#fffef7">
+          <h3>Commuter flow</h3>
+          <p style="margin-bottom:8px">1 · See next step in journey<br>2 · Hit SOS &amp; pick the barrier<br>3 · Alert broadcasts to bystanders + the control center</p>
+          <p>Try it, then switch to <b>Bystander</b> to respond, and <b>Supervisor</b> to dispatch.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BYSTANDER ============ -->
+  <section class="screen" id="bystander">
+    <div class="stage">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen">
+          <div class="ps-head"><div class="t">Bystander · Community Beacon</div><div class="s">On standby</div></div>
+
+          <!-- standby -->
+          <div class="ps-body" id="by-idle">
+            <div class="beacon-head">◔ COMMUNITY BEACON</div>
+            <div class="map-box" style="height:160px"><div>You are actively navigating.<br>Community Beacon on standby.</div></div>
+            <div class="hint">No active requests near you.</div>
+            <button class="btn ghost" id="by-sim">⟳ Simulate nearby SOS</button>
+          </div>
+
+          <!-- incoming -->
+          <div class="ps-body" id="by-alert" style="display:none">
+            <div class="beacon-head">◔ COMMUNITY BEACON</div>
+            <div class="needs">
+              <strong>Commuter Needs Assistance</strong>
+              <p style="margin:6px 0">A user requests help crossing a <b id="by-need">Platform Gap</b> at Platform 2, Zone B. You are 20 meters away. Can you help?</p>
+              <div class="meta">
+                <span>◍ Platform 2, Zone B · KL Central</span>
+                <span>◷ Alerted · 07:34</span>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn ghost" id="by-decline">I can't right now</button>
+              <button class="btn beacon" id="by-accept">I'm on my way</button>
+            </div>
+          </div>
+
+          <!-- enroute -->
+          <div class="ps-body" id="by-enroute" style="display:none">
+            <div class="beacon-head" style="background:var(--ok);color:#fff">✓ YOU'RE RESPONDING</div>
+            <div class="map-box" style="height:150px"><div><div class="pin"></div><br>Routing to Platform 2…</div></div>
+            <div class="card"><h3>Ahmad has been notified</h3><p>Supervisor sees you en route. ETA ~2 min.</p></div>
+            <button class="btn ok" id="by-done">Mark assistance complete</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone" style="background:transparent;border:none;box-shadow:none;width:240px;padding-top:30px">
+        <div class="card" style="background:#fffef7">
+          <h3>Bystander flow</h3>
+          <p>The Community Beacon stays on standby until a nearby commuter sends an SOS. Accept to broadcast your response to both the commuter and the supervisor's control center.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUPERVISOR ============ -->
+  <section class="screen" id="supervisor">
+    <div class="console">
+      <div class="side">
+        <div class="logo"><span>≋</span> Control Center</div>
+        <div class="nav-i on" data-view="alerts">◉ Active Alerts</div>
+        <div class="nav-i" data-view="staff">⌗ Staff Deployment</div>
+        <div class="nav-i" data-view="status">⚙️ System Status</div>
+        <div class="me"><span class="av">AK</span> Ahmad Khairul</div>
+      </div>
+      <div class="main">
+        <!-- VIEW: ACTIVE ALERTS -->
+        <div class="sv-view" data-pane="alerts">
+        <div class="stat-row">
+          <div class="stat"><div class="n" id="sv-active">0</div><div class="l">ACTIVE SOS</div></div>
+          <div class="stat green"><div class="n">14</div><div class="l">RESOLVED TODAY</div></div>
+        </div>
+        <h2>Live Station Map &amp; Alerts</h2>
+        <div class="ms">Real-time barrier and assistance tracking</div>
+
+        <div class="grid2">
+          <div>
+            <div class="section-label">Incoming Assistance Requests</div>
+            <div id="sv-empty" class="empty">
+              <div class="ck">✓</div>
+              <strong>All clear</strong>
+              <p style="margin:4px 0 0;font-size:12px">No active assistance requests at this station.</p>
+            </div>
+            <div id="sv-req" class="req urgent" style="display:none">
+              <div class="top">
+                <span class="who">⚠️ URGENT: <span id="sv-need">Platform Gap</span></span>
+                <span class="tag urgent" id="sv-time">07:34</span>
+              </div>
+              <div class="loc">◍ Platform 2, Zone B &nbsp;·&nbsp; <span class="tag bcast" id="sv-bstatus">Broadcasting to bystanders</span></div>
+              <div class="btn-row">
+                <button class="btn ghost" id="sv-dispatch" style="border-color:var(--accent);color:var(--accent)">Dispatch Staff</button>
+                <button class="btn ok" id="sv-resolve">Mark Resolved</button>
+                <button class="btn ghost" id="sv-contact">Contact Commuter</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="protocol">
+              <h4>Automated Protocol</h4>
+              <label><input type="checkbox" checked disabled> Alert received at Supervisor Dash</label>
+              <label><input type="checkbox" id="sv-p2" disabled> Community Beacon pinged (50m radius)</label>
+              <label><input type="checkbox" id="sv-p3" disabled> Auto-dispatch staff if no bystander response in 90s</label>
+            </div>
+            <div class="protocol">
+              <h4>Demo Controls</h4>
+              <button class="btn ghost" id="sv-inject">＋ Inject test SOS</button>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <!-- VIEW: STAFF DEPLOYMENT -->
+        <div class="sv-view" data-pane="staff" style="display:none">
+          <h2>Staff Deployment</h2>
+          <div class="ms">Available responders across KL Central</div>
+          <div class="section-label">On-Duty Staff</div>
+          <div class="req">
+            <div class="top"><span class="who">Siti Aminah</span><span class="tag" style="background:var(--ok-soft);border-color:var(--ok);color:var(--ok)">Available</span></div>
+            <div class="loc">◍ Concourse Level · Zone A</div>
+            <button class="btn ghost" data-assign="Siti Aminah" style="border-color:var(--accent);color:var(--accent)">Assign to active SOS</button>
+          </div>
+          <div class="req">
+            <div class="top"><span class="who">Rajesh Kumar</span><span class="tag" style="background:var(--beacon-soft);border-color:var(--beacon);color:#8a5a10">En route</span></div>
+            <div class="loc">◍ Platform 1 · Zone C</div>
+            <button class="btn ghost" disabled style="opacity:.5">Busy on task</button>
+          </div>
+          <div class="req">
+            <div class="top"><span class="who">Mei Ling</span><span class="tag" style="background:var(--ok-soft);border-color:var(--ok);color:var(--ok)">Available</span></div>
+            <div class="loc">◍ Platform 2 · Zone B</div>
+            <button class="btn ghost" data-assign="Mei Ling" style="border-color:var(--accent);color:var(--accent)">Assign to active SOS</button>
+          </div>
+        </div>
+
+        <!-- VIEW: SYSTEM STATUS -->
+        <div class="sv-view" data-pane="status" style="display:none">
+          <h2>System Status</h2>
+          <div class="ms">Network and device health · KL Central</div>
+          <div class="stat-row" style="justify-content:flex-start">
+            <div class="stat green"><div class="n">98%</div><div class="l">UPTIME</div></div>
+            <div class="stat"><div class="n">3</div><div class="l">BEACONS ONLINE</div></div>
+            <div class="stat"><div class="n">14</div><div class="l">RESOLVED TODAY</div></div>
+          </div>
+          <div class="section-label">Subsystems</div>
+          <div class="protocol">
+            <label><input type="checkbox" checked disabled> SOS broadcast network · operational</label>
+            <label><input type="checkbox" checked disabled> Community Beacon mesh · 3 of 3 nodes online</label>
+            <label><input type="checkbox" checked disabled> Supervisor dashboard sync · live</label>
+            <label><input type="checkbox" disabled> Platform 3 lift sensor · offline (maintenance)</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // shared lightweight state so flows feel connected
+  var state = { need:"Platform Gap", active:false, bystander:false };
+
+  function toast(msg){
+    var t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove('show');},2600);
+  }
+
+  // ---- role switching ----
+  var screens={commuter:byId('commuter'),bystander:byId('bystander'),supervisor:byId('supervisor')};
+  function byId(i){return document.getElementById(i);}
+  document.querySelectorAll('.role-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.role-btn').forEach(function(x){x.setAttribute('aria-pressed','false');});
+      b.setAttribute('aria-pressed','true');
+      Object.values(screens).forEach(function(s){s.classList.remove('active');});
+      screens[b.dataset.role].classList.add('active');
+      if(b.dataset.role==='supervisor') syncSupervisor();
+      if(b.dataset.role==='bystander') syncBystander();
+    });
+  });
+
+  // ---- COMMUTER ----
+  function showCmStep(id){
+    ['cm-step1','cm-step2','cm-step3'].forEach(function(s){byId(s).style.display='none';});
+    byId(id).style.display='flex';
+  }
+  document.querySelectorAll('[data-go]').forEach(function(el){
+    el.addEventListener('click',function(){
+      var go=el.dataset.go;
+      if(go==='cm-cancel'){ state.active=false; state.bystander=false; showCmStep('cm-step1'); toast('SOS cancelled'); return; }
+      showCmStep(go);
+    });
+  });
+  document.querySelectorAll('.help-opt').forEach(function(o){
+    o.addEventListener('click',function(){
+      state.need=o.dataset.need; state.active=true; state.bystander=false;
+      byId('cm-need').textContent=state.need;
+      showCmStep('cm-step3');
+      toast('SOS broadcast: '+state.need);
+      // auto-progress: a bystander accepts after a moment
+      setTimeout(function(){
+        if(state.active){ state.bystander=true; byId('cm-status').textContent='✓ A Community Beacon is on the way (~2 min)'; }
+      },3500);
+    });
+  });
+
+  // ---- BYSTANDER ----
+  function syncBystander(){
+    var idle=byId('by-idle'),alert=byId('by-alert'),en=byId('by-enroute');
+    [idle,alert,en].forEach(function(s){s.style.display='none';});
+    byId('by-need').textContent=state.need;
+    if(state.bystander){ en.style.display='flex'; }
+    else if(state.active){ alert.style.display='flex'; }
+    else { idle.style.display='flex'; }
+  }
+  byId('by-sim').addEventListener('click',function(){ state.active=true; syncBystander(); });
+  byId('by-accept').addEventListener('click',function(){ state.bystander=true; syncBystander(); toast("You're on your way — supervisor notified"); });
+  byId('by-decline').addEventListener('click',function(){ syncBystander(); toast('Declined — alert stays open for others'); byId('by-idle').style.display='flex'; byId('by-alert').style.display='none'; });
+  byId('by-done').addEventListener('click',function(){ state.active=false; state.bystander=false; syncBystander(); toast('Assistance marked complete'); });
+
+  // ---- SUPERVISOR ----
+  function syncSupervisor(){
+    var has=state.active;
+    byId('sv-empty').style.display=has?'none':'block';
+    byId('sv-req').style.display=has?'block':'none';
+    byId('sv-active').textContent=has?'1':'0';
+    byId('sv-need').textContent=state.need;
+    byId('sv-p2').checked=has;
+    byId('sv-bstatus').textContent=state.bystander?'Bystander en route':'Broadcasting to bystanders';
+  }
+  byId('sv-inject').addEventListener('click',function(){ state.active=true; state.bystander=false; syncSupervisor(); toast('Test SOS injected'); });
+  byId('sv-dispatch').addEventListener('click',function(){ byId('sv-p3').checked=true; toast('Staff dispatched to Platform 2'); });
+  byId('sv-resolve').addEventListener('click',function(){ state.active=false; state.bystander=false; syncSupervisor(); toast('Request resolved'); });
+  byId('sv-contact').addEventListener('click',function(){ toast('Calling commuter…'); });
+
+  // ---- SUPERVISOR sidebar nav ----
+  document.querySelectorAll('#supervisor .nav-i').forEach(function(n){
+    n.addEventListener('click',function(){
+      document.querySelectorAll('#supervisor .nav-i').forEach(function(x){x.classList.remove('on');});
+      n.classList.add('on');
+      var v=n.dataset.view;
+      document.querySelectorAll('#supervisor .sv-view').forEach(function(p){
+        p.style.display = (p.dataset.pane===v)?'block':'none';
+      });
+    });
+  });
+  document.querySelectorAll('[data-assign]').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(!state.active){ toast('No active SOS to assign'); return; }
+      toast(b.dataset.assign+' assigned to Platform 2');
+    });
+  });
+
+  showCmStep('cm-step1');
+})();
+</script>
+</body>
+</html>
